@@ -1,0 +1,249 @@
+/* RESET */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* VARIABLES */
+:root {
+  --primary: #050000;
+  --secondary: #b85959;
+  --accent: #3a8b2f;
+
+  --bg: #051935;
+  --bg-card: #01244e;
+  --bg-card2: #424ba0;
+
+  --text: #ffffff;
+  --text-muted: #6a8aaa;
+
+  --border: rgba(255,255,255,0.08);
+
+  --gradient: linear-gradient(135deg, #00d4ff, #0077ff);
+}
+
+/* ===== COSMIC BACKGROUND ===== */
+body {
+  background: url('../images/bg.jpg') no-repeat center/cover;
+  color:rgba(247, 247, 247, 0.979);
+  font-family: Arial, sans-serif;
+  position: relative;
+}
+
+/* DARK OVERLAY */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: rgba(123, 215, 255, 0.884);
+  z-index: -1;
+}
+
+/* GLOW ORB */
+body::after {
+  content: "";
+  position: fixed;
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle, rgba(0,212,255,0.25), transparent);
+  filter: blur(120px);
+  top: 20%;
+  left: 30%;
+  z-index: -1;
+}
+
+/* ===== LAYOUT ===== */
+.container {
+  max-width: 1200px;
+  margin: auto;
+  padding: 0 20px;
+}
+
+.hero {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+}
+
+/* ===== NAVBAR ===== */
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px;
+}
+
+.nav-logo {
+  font-weight: bold;
+  font-size: 20px;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.nav-links {
+  display: flex;
+  gap: 20px;
+  list-style: none;
+}
+
+.nav-links a {
+  color: rgba(255, 255, 255, 0.788);
+  text-decoration: none;
+}
+
+.nav-links a:hover {
+  color: var(--primary);
+}
+
+/* BUTTON */
+.btn-connect {
+  padding: 8px 16px;
+  background: var(--gradient);
+  border: none;
+  border-radius: 6px;
+  color: white;
+  cursor: pointer;
+}
+
+/* ===== HERO ===== */
+.hero-title {
+  font-size: 64px;
+  font-weight: 900;
+  margin-bottom: 20px;
+}
+
+.hero-desc {
+  color: var(--text-muted);
+  margin-bottom: 20px;
+  max-width: 500px;
+}
+
+.hero-btns {
+  display: flex;
+  gap: 10px;
+}
+
+/* LOGO */
+.hero-logo img {
+  width: 80px;
+  margin-bottom: 20px;
+  filter: drop-shadow(0 0 20px rgba(0,212,255,0.6));
+  animation: float 4s ease-in-out infinite;
+}
+
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+  100% { transform: translateY(0px); }
+}
+
+/* BUTTONS */
+.btn-primary {
+  padding: 10px 20px;
+  background: var(--gradient);
+  color: white;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.btn-secondary {
+  padding: 10px 20px;
+  border: 1px solid var(--primary);
+  color: var(--primary);
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+/* ===== MARKETPLACE ===== */
+.mp-header {
+  padding:3rem 0 2rem;
+  border-bottom:1px solid var(--border);
+  margin-bottom:2rem;
+}
+
+.mp-body {
+  display:grid;
+  grid-template-columns:260px 1fr;
+  gap:2rem;
+}
+
+/* GRID */
+.nft-grid {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:1.2rem;
+}
+
+/* ===== 3D CARD ===== */
+.nft-card {
+  background:var(--bg-card);
+  border:1px solid var(--border);
+  border-radius:14px;
+  overflow:hidden;
+  transition:0.4s;
+  transform-style: preserve-3d;
+}
+
+.nft-card:hover {
+  transform: rotateY(8deg) rotateX(4deg) scale(1.03);
+  box-shadow:0 25px 60px rgba(255, 255, 255, 0.2);
+}
+
+.nft-card-img {
+  aspect-ratio:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:5rem;
+  background:var(--bg-card2);
+}
+
+.nft-card-body {
+  padding:1rem;
+}
+
+.btn-buy {
+  width:100%;
+  padding:9px;
+  background:var(--gradient);
+  border:none;
+  border-radius:8px;
+  color:white;
+}
+
+/* ===== PROFILE ===== */
+.collection-grid {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:1.2rem;
+}
+
+.col-nft-card {
+  background:var(--bg-card);
+  border-radius:14px;
+  transition:0.4s;
+}
+
+.col-nft-card:hover {
+  transform:scale(1.05);
+}
+
+/* ===== STAKING ===== */
+.stake-overview {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:1rem;
+}
+
+.overview-card {
+  background:var(--bg-card);
+  border-radius:14px;
+  padding:1.5rem;
+  transition:0.3s;
+}
+
+.overview-card:hover {
+  transform:translateY(-5px);
+  box-shadow:0 20px 50px rgba(0, 213, 255, 0.2);
+}

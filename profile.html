@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile — Solflux</title>
+  <link rel="stylesheet" href="css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@latest/lib/index.iife.min.js"></script>
+  <style>
+    /* PROFILE HEADER */
+    .profile-header {
+      padding:3rem 0 2rem;
+      display:flex; gap:2rem; align-items:flex-start;
+    }
+    .profile-avatar {
+      width:90px; height:90px; border-radius:50%;
+      background: var(--gradient2);
+      display:flex; align-items:center; justify-content:center;
+      font-size:2.5rem; flex-shrink:0;
+      box-shadow:0 0 30px rgba(123,92,255,0.4); border:2px solid rgba(123,92,255,0.5);
+    }
+    .profile-info { flex:1; }
+    .profile-address {
+      font-family:var(--font-mono); font-size:1rem; color:var(--primary);
+      display:flex; align-items:center; gap:10px; margin-bottom:8px;
+    }
+    .copy-btn {
+      padding:3px 8px; background:rgba(0,212,255,0.08);
+      border:1px solid rgba(0,212,255,0.2); border-radius:4px;
+      color:var(--primary); font-size:0.7rem; cursor:pointer; font-family:var(--font-mono);
+    }
+    .profile-badges { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    .profile-stats { display:flex; gap:2rem; margin-top:1rem; }
+    .p-stat { font-size:0.85rem; color:var(--text-muted); }
+    .p-stat strong { display:block; font-family:var(--font-head); font-size:1.3rem; font-weight:900; color:var(--text); }
+
+    /* TABS */
+    .profile-body { padding-bottom:4rem; }
+    .profile-tabs { display:flex; gap:0.5rem; margin-bottom:2rem; border-bottom:1px solid var(--border); padding-bottom:0; }
+    .profile-tab {
+      padding:10px 20px; background:none; border:none;
+      color:var(--text-muted); font-family:var(--font-body); font-weight:600; font-size:0.95rem;
+      cursor:pointer; position:relative; letter-spacing:0.5px;
+      transition:color 0.2s;
+    }
+    .profile-tab::after {
+      content:''; position:absolute; bottom:-1px; left:0; right:0; height:2px;
+      background:var(--primary); transform:scaleX(0); transition:transform 0.2s;
+    }
+    .profile-tab.active { color:var(--primary); }
+    .profile-tab.active::after { transform:scaleX(1); }
+
+    .tab-content { display:none; }
+    .tab-content.active { display:block; }
+
+    /* COLLECTION GRID */
+    .collection-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.2rem; }
+    .col-nft-card {
+      background:var(--bg-card); border:1px solid var(--border);
+      border-radius:14px; overflow:hidden; cursor:pointer; transition:all 0.3s;
+    }
+    .col-nft-card:hover { border-color:var(--border-hover); transform:translateY(-3px); }
+    .col-nft-img {
+      aspect-ratio:1; display:flex; align-items:center; justify-content:center;
+      font-size:4rem; background:var(--bg-card2); position:relative;
+    }
+    .col-nft-staked-badge {
+      position:absolute; top:8px; right:8px;
+      background:rgba(0,255,179,0.1); border:1px solid rgba(0,255,179,0.3);
+      border-radius:20px; padding:2px 8px;
+      font-size:0.65rem; font-family:var(--font-mono); color:var(--accent);
+      display:flex; align-items:center; gap:4px;
+    }
+    .col-nft-body { padding:0.9rem; }
+    .col-nft-name { font-family:var(--font-head); font-size:0.9rem; font-weight:800; color:var(--text); margin-bottom:4px; }
+    .col-nft-xp { margin:8px 0; }
+    .col-xp-label { font-family:var(--font-mono); font-size:0.7rem; color:var(--text-muted); display:flex; justify-content:space-between; margin-bottom:4px; }
+    .col-nft-traits { display:flex; gap:4px; flex-wrap:wrap; margin-top:8px; }
+    .trait-pill {
+      padding:2px 7px; background:rgba(0,212,255,0.06);
+      border:1px solid rgba(0,212,255,0.15); border-radius:4px;
+      font-size:0.65rem; color:var(--text-muted);
+    }
+
+    /* EVOLUTION PANEL */
+    .evolution-panel { display:grid; grid-template-columns:1fr 1fr; gap:2rem; }
+    .evo-stages { display:flex; flex-direction:column; gap:1rem; }
+    .evo-stage-card {
+      background:var(--bg-card); border:1px solid var(--border);
+      border-radius:12px; padding:1.2rem; display:flex; align-items:center; gap:1rem;
+      transition:all 0.2s;
+    }
+    .evo-stage-card.current { border-color:var(--primary); box-shadow:0 0 20px rgba(0,212,255,0.1); }
+    .evo-stage-card.locked { opacity:0.5; }
+    .evo-stage-num {
+      width:48px; height:48px; border-radius:50%; flex-shrink:0;
+      display:flex; align-items:center; justify-content:center;
+      font-family:var(--font-head); font-size:1.2rem; font-weight:900;
+    }
+    .s1 { background:rgba(0,212,255,0.1); color:var(--primary); border:2px solid rgba(0,212,255,0.3); }
+    .s2 { background:rgba(123,92,255,0.1); color:var(--accent2); border:2px solid rgba(123,92,255,0.3); }
+    .s3 { background:rgba(255,200,87,0.1); color:var(--gold); border:2px solid rgba(255,200,87,0.3); }
+    .evo-stage-info { flex:1; }
+    .evo-stage-name { font-family:var(--font-head); font-size:0.95rem; font-weight:800; color:var(--text); }
+    .evo-stage-req { font-size:0.78rem; color:var(--text-muted); margin-top:3px; }
+    .evo-stage-perks { font-size:0.78rem; color:var(--accent); margin-top:4px; }
+
+    .evo-nft-showcase {
+      background:var(--bg-card); border:1px solid var(--border);
+      border-radius:14px; padding:2rem; text-align:center;
+    }
+    .evo-nft-big { font-size:7rem; display:block; margin-bottom:1rem; animation:float 3s ease-in-out infinite; }
+    .evo-nft-title { font-family:var(--font-head); font-size:1.2rem; font-weight:900; color:var(--text); }
+    .evo-xp-section { margin:1.5rem 0; text-align:left; }
+    .evo-xp-header { display:flex; justify-content:space-between; margin-bottom:6px; font-size:0.82rem; }
+    .evo-xp-key { color:var(--text-muted); }
+    .evo-xp-val { font-family:var(--font-mono); color:var(--primary); font-weight:700; }
+    .evo-progress { height:10px; background:rgba(255,255,255,0.05); border-radius:5px; overflow:hidden; }
+    .evo-progress-fill { height:100%; border-radius:5px; background:var(--gradient); position:relative; }
+    .evo-progress-fill::after {
+      content:''; position:absolute; right:0; top:0; bottom:0; width:4px;
+      background:rgba(255,255,255,0.5); border-radius:0 5px 5px 0;
+    }
+
+    /* WALLET TAB */
+    .wallet-card {
+      background:var(--bg-card); border:1px solid var(--border);
+      border-radius:14px; padding:1.5rem; margin-bottom:1.5rem;
+    }
+    .wallet-card-title { font-family:var(--font-head); font-size:1rem; font-weight:800; color:var(--text); margin-bottom:1rem; }
+    .balance-big {
+      font-family:var(--font-head); font-size:3rem; font-weight:900;
+      color:var(--primary); margin:1rem 0 0.5rem;
+    }
+    .balance-usd { font-family:var(--font-mono); font-size:0.85rem; color:var(--text-muted); }
+    .token-list { display:flex; flex-direction:column; gap:8px; }
+    .token-item {
+      display:flex; align-items:center; gap:12px;
+      padding:12px; background:var(--bg-card2); border-radius:8px;
+    }
+    .token-logo { font-size:1.5rem; width:36px; height:36px; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,0.2); border-radius:50%; }
+    .token-name { flex:1; font-weight:600; }
+    .token-bal { font-family:var(--font-mono); font-size:0.9rem; color:var(--primary); }
+    .token-usd { font-size:0.75rem; color:var(--text-muted); }
+
+    /* NOT CONNECTED */
+    .not-connected {
+      text-align:center; padding:5rem 2rem;
+    }
+    .not-connected-icon { font-size:4rem; margin-bottom:1rem; }
+    .not-connected h2 { font-family:var(--font-head); font-size:1.5rem; font-weight:800; margin-bottom:0.8rem; }
+    .not-connected p { color:var(--text-muted); margin-bottom:2rem; }
+    .navbar {
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 28px !important;
+  box-sizing: border-box;
+  transform: none !important;
+}
+
+.nav-logo {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  text-decoration: none;
+  margin-right: auto;
+  background: transparent !important;
+}
+
+.nav-logo-img {
+  width: 80px;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  background: transparent !important;
+}
+
+.nav-links {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.nav-right {
+  margin-left: auto;
+}
+.nav-logo-img {
+  mix-blend-mode: multiply;
+  background: transparent !important;
+}
+
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-orb bg-orb-1"></div>
+  <div class="bg-orb bg-orb-2"></div>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <a href="index.html" class="nav-logo" aria-label="Solflux Home">
+  <img src="images/logo.png" class="nav-logo-img" alt="Solflux Logo">
+</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="marketplace.html">Marketplace</a></li>
+      <li><a href="staking.html">Staking</a></li>
+      <li><a href="profile.html">My Profile</a></li>
+    </ul>
+    <div class="nav-right">
+      <button class="btn-connect">Connect Wallet</button>
+    </div>
+  </nav>
+
+  <div class="page-wrapper page-content">
+    <div class="container">
+
+      <!-- NOT CONNECTED STATE -->
+      <div id="notConnected" class="not-connected" style="display:none;">
+        <div class="not-connected-icon">🔗</div>
+        <h2>Connect Your Wallet</h2>
+        <p>Link your Solana wallet to view your profile, NFTs, and staking rewards.</p>
+        <button class="btn-primary btn-connect" data-connect-wallet>🔗 Connect Wallet</button>
+      </div>
+
+      <!-- CONNECTED PROFILE -->
+      <div id="profileContent">
+
+        <!-- HEADER -->
+        <div class="profile-header">
+          <div class="profile-avatar">🧬</div>
+          <div class="profile-info">
+            <div class="profile-address">
+              <span id="profileAddress">8xKj...mN3q</span>
+              <button class="copy-btn" onclick="copyAddress()">📋 Copy</button>
+            </div>
+            <div class="profile-badges">
+              <span class="badge badge-primary">⚡ Staker</span>
+              <span class="badge badge-accent">🌱 Early Adopter</span>
+              <span class="badge badge-purple">🧬 Evolver</span>
+            </div>
+            <div class="profile-stats">
+              <div class="p-stat">
+                <strong id="profileNFTCount">6</strong>
+                NFTs Owned
+              </div>
+              <div class="p-stat">
+                <strong id="profileStakedCount">0</strong>
+                NFTs Staked
+              </div>
+              <div class="p-stat">
+                <strong id="profileSFXBal">0</strong>
+                $SFX Balance
+              </div>
+              <div class="p-stat">
+                <strong id="profileEarned">0</strong>
+                Total Earned
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TABS -->
+        <div class="profile-body">
+          <div class="profile-tabs">
+            <button class="profile-tab active" onclick="switchTab('collection',this)">🖼 Collection</button>
+            <button class="profile-tab" onclick="switchTab('evolution',this)">🧬 Evolution</button>
+            <button class="profile-tab" onclick="switchTab('wallet',this)">💰 Wallet</button>
+          </div>
+
+          <!-- COLLECTION TAB -->
+          <div class="tab-content active" id="tab-collection">
+            <div class="collection-grid" id="collectionGrid"></div>
+          </div>
+
+          <!-- EVOLUTION TAB -->
+          <div class="tab-content" id="tab-evolution">
+            <div class="evolution-panel">
+              <div>
+                <div class="section-title" style="font-size:1.2rem; margin-bottom:1.2rem;">
+                  Evolution <span class="title-accent">Stages</span>
+                </div>
+                <div class="evo-stages">
+                  <div class="evo-stage-card">
+                    <div class="evo-stage-num s1">1</div>
+                    <div class="evo-stage-info">
+                      <div class="evo-stage-name">Stage 1: Genesis</div>
+                      <div class="evo-stage-req">Requirements: Mint NFT</div>
+                      <div class="evo-stage-perks">✅ Base rewards active</div>
+                    </div>
+                    <span class="badge badge-accent">Unlocked</span>
+                  </div>
+                  <div class="evo-stage-card">
+                    <div class="evo-stage-num s2">2</div>
+                    <div class="evo-stage-info">
+                      <div class="evo-stage-name">Stage 2: Evolved</div>
+                      <div class="evo-stage-req">3,000 XP + 7 days staking</div>
+                      <div class="evo-stage-perks">🔓 2× reward multiplier</div>
+                    </div>
+                    <span class="badge badge-purple">3,000 XP</span>
+                  </div>
+                  <div class="evo-stage-card">
+                    <div class="evo-stage-num s3">3</div>
+                    <div class="evo-stage-info">
+                      <div class="evo-stage-name">Stage 3: Ascended</div>
+                      <div class="evo-stage-req">8,000 XP + 30 days staking</div>
+                      <div class="evo-stage-perks">🏆 3× rewards + DAO voting</div>
+                    </div>
+                    <span class="badge badge-gold">8,000 XP</span>
+                  </div>
+                </div>
+
+                <!-- XP SOURCES -->
+                <div style="margin-top:2rem;">
+                  <div style="font-family:var(--font-head); font-size:1rem; font-weight:800; margin-bottom:1rem;">
+                    How to Earn <span style="color:var(--primary);">XP</span>
+                  </div>
+                  <div style="display:flex; flex-direction:column; gap:8px;">
+                    <div class="apy-tier" style="background:var(--bg-card);">
+                      <div style="font-size:1.2rem;">⚡</div>
+                      <div style="flex:1; font-size:0.85rem; color:var(--text-muted);">Staking (per day)</div>
+                      <div style="font-family:var(--font-mono); color:var(--accent);">+100 XP</div>
+                    </div>
+                    <div class="apy-tier" style="background:var(--bg-card);">
+                      <div style="font-size:1.2rem;">🛒</div>
+                      <div style="flex:1; font-size:0.85rem; color:var(--text-muted);">Marketplace trade</div>
+                      <div style="font-family:var(--font-mono); color:var(--accent);">+250 XP</div>
+                    </div>
+                    <div class="apy-tier" style="background:var(--bg-card);">
+                      <div style="font-size:1.2rem;">🏛️</div>
+                      <div style="flex:1; font-size:0.85rem; color:var(--text-muted);">DAO vote participation</div>
+                      <div style="font-family:var(--font-mono); color:var(--accent);">+500 XP</div>
+                    </div>
+                    <div class="apy-tier" style="background:var(--bg-card);">
+                      <div style="font-size:1.2rem;">🔥</div>
+                      <div style="flex:1; font-size:0.85rem; color:var(--text-muted);">30-day streak</div>
+                      <div style="font-family:var(--font-mono); color:var(--gold);">+2,000 XP</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="evo-nft-showcase">
+                <span class="evo-nft-big" id="evoShowcaseIcon">🤖</span>
+                <div class="evo-nft-title" id="evoShowcaseName">Flux Sentinel #001</div>
+                <div style="margin-top:8px; display:flex; justify-content:center; gap:8px;" id="evoShowcaseBadges">
+                  <span class="badge badge-gold">Legendary</span>
+                  <span class="badge badge-primary">Stage 3</span>
+                </div>
+                <div class="evo-xp-section">
+                  <div class="evo-xp-header">
+                    <span class="evo-xp-key">XP Progress to Next Stage</span>
+                    <span class="evo-xp-val" id="evoXPval">8,500 / 10,000</span>
+                  </div>
+                  <div class="evo-progress">
+                    <div class="evo-progress-fill" id="evoXPbar" style="width:85%;"></div>
+                  </div>
+                  <div style="font-size:0.75rem; color:var(--text-muted); margin-top:6px;">Max stage reached — fully ascended</div>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-top:0.5rem;" id="evoTraits"></div>
+                <div style="margin-top:1.5rem; padding:1rem; background:rgba(0,212,255,0.05); border-radius:8px;">
+                  <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.5rem;">Your NFT earns</div>
+                  <div style="font-family:var(--font-head); font-size:1.5rem; font-weight:900; color:var(--accent);" id="evoRewardRate">98 $SFX/day</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- WALLET TAB -->
+          <div class="tab-content" id="tab-wallet">
+            <div class="grid-2">
+              <div>
+                <div class="wallet-card">
+                  <div class="wallet-card-title">💳 Wallet Balance</div>
+                  <div class="balance-big" id="walletSFX">0 <span style="font-size:1.5rem; color:var(--text-muted);">$SFX</span></div>
+                  <div class="balance-usd" id="walletUSD">≈ $0.00 USD</div>
+                </div>
+                <div class="wallet-card">
+                  <div class="wallet-card-title">🪙 Your Tokens</div>
+                  <div class="token-list">
+                    <div class="token-item">
+                      <div class="token-logo">◎</div>
+                      <div>
+                        <div class="token-name">Solana</div>
+                        <div class="token-usd">SOL</div>
+                      </div>
+                      <div style="text-align:right;">
+                        <div class="token-bal">12.45 SOL</div>
+                        <div class="token-usd">≈ $1,845</div>
+                      </div>
+                    </div>
+                    <div class="token-item">
+                      <div class="token-logo">⚡</div>
+                      <div>
+                        <div class="token-name">Solflux Token</div>
+                        <div class="token-usd">$SFX</div>
+                      </div>
+                      <div style="text-align:right;">
+                        <div class="token-bal" id="walletSFXbal">0 $SFX</div>
+                        <div class="token-usd" id="walletSFXusd">≈ $0.00</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div class="wallet-card">
+                  <div class="wallet-card-title">📊 Portfolio Value</div>
+                  <div style="display:flex; flex-direction:column; gap:10px; margin-top:0.5rem;">
+                    <div style="display:flex; justify-content:space-between; padding:10px; background:var(--bg-card2); border-radius:8px;">
+                      <span style="color:var(--text-muted); font-size:0.85rem;">NFTs (Floor value)</span>
+                      <span style="font-family:var(--font-mono);">◎ 42.7 SOL</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; padding:10px; background:var(--bg-card2); border-radius:8px;">
+                      <span style="color:var(--text-muted); font-size:0.85rem;">$SFX Tokens</span>
+                      <span class="token-bal" id="portSFX" style="font-family:var(--font-mono);">$0.00</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; padding:10px; background:rgba(0,255,179,0.05); border:1px solid rgba(0,255,179,0.15); border-radius:8px;">
+                      <span style="font-weight:700; font-size:0.9rem;">Total Portfolio</span>
+                      <span style="font-family:var(--font-mono); color:var(--accent); font-weight:700;" id="portTotal">◎ 42.7 SOL</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="wallet-card">
+                  <div class="wallet-card-title">🔗 Quick Actions</div>
+                  <div style="display:flex; flex-direction:column; gap:8px;">
+                    <a href="marketplace.html" class="btn-secondary" style="display:flex; justify-content:center;">🛒 Browse Marketplace</a>
+                    <a href="staking.html" class="btn-secondary" style="display:flex; justify-content:center;">⚡ Go to Staking</a>
+                    <button class="btn-secondary" onclick="showToast('DEX swap coming soon!','info')">🔄 Swap Tokens</button>
+                    <button class="btn-secondary" onclick="showToast('Bridge coming in Phase 5!','info')">🌉 Bridge Assets</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NFT DETAIL MODAL -->
+  <div class="modal-overlay" id="nftDetailModal">
+    <div class="modal-box" style="max-width:500px;">
+      <button class="modal-close">✕</button>
+      <div style="text-align:center; margin-bottom:1.5rem;">
+        <div style="font-size:5rem;" id="detailIcon">🤖</div>
+        <div class="modal-title" id="detailName" style="margin-bottom:4px;">NFT Name</div>
+        <div style="display:flex; justify-content:center; gap:8px;" id="detailBadges"></div>
+      </div>
+      <div style="margin-bottom:1rem;">
+        <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:4px; display:flex; justify-content:space-between;">
+          <span>XP Progress</span><span id="detailXP"></span>
+        </div>
+        <div class="progress-bar" style="height:8px;"><div class="progress-fill" id="detailXPbar"></div></div>
+      </div>
+      <div style="margin-bottom:1rem;">
+        <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px;">Traits</div>
+        <div id="detailTraits" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+      <div style="background:var(--bg-card2); border-radius:8px; padding:1rem; display:flex; justify-content:space-between;">
+        <div><div style="font-size:0.75rem; color:var(--text-muted);">Daily Reward</div><div style="font-family:var(--font-mono); color:var(--accent); font-weight:700;" id="detailReward">0 $SFX/day</div></div>
+        <div style="text-align:right;"><div style="font-size:0.75rem; color:var(--text-muted);">Floor Price</div><div style="font-family:var(--font-mono); color:var(--primary); font-weight:700;" id="detailPrice">0 SOL</div></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    // My owned NFTs = first 6 in demo
+    const myNFTs = NFT_DATA.slice(0, 6);
+    const stakingData = JSON.parse(localStorage.getItem('sfx_staking') || '{}');
+
+    function renderCollection() {
+      const grid = document.getElementById('collectionGrid');
+      grid.innerHTML = myNFTs.map(nft => {
+        const isStaked = !!stakingData[nft.id];
+        const xpPct = Math.round((nft.xp / nft.maxXp) * 100);
+        const rarityColor = RARITY_COLORS[nft.rarity];
+        return `
+          <div class="col-nft-card" onclick="openNFTDetail(${nft.id})">
+            <div class="col-nft-img">
+              ${nft.image}
+              ${isStaked ? `<div class="col-nft-staked-badge"><span style="width:5px;height:5px;border-radius:50%;background:var(--accent);display:inline-block;"></span> Staked</div>` : ''}
+            </div>
+            <div class="col-nft-body">
+              <div class="col-nft-name">${nft.name}</div>
+              <div style="margin-top:4px; display:flex; gap:6px; align-items:center;">
+                <span style="font-size:0.7rem; padding:2px 7px; border-radius:10px; border:1px solid ${rarityColor}44; background:${rarityColor}12; color:${rarityColor}; font-family:var(--font-mono);">${nft.rarity}</span>
+                <span style="font-size:0.72rem; color:var(--text-muted); font-family:var(--font-mono);">Stage ${nft.stage}</span>
+              </div>
+              <div class="col-nft-xp">
+                <div class="col-xp-label">
+                  <span>XP</span>
+                  <span>${nft.xp.toLocaleString()} / ${nft.maxXp.toLocaleString()}</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" style="width:${xpPct}%;"></div></div>
+              </div>
+              <div class="col-nft-traits">
+                ${nft.traits.map(t => `<span class="trait-pill">${t}</span>`).join('')}
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openNFTDetail(id) {
+      const nft = NFT_DATA.find(n=>n.id===id);
+      if (!nft) return;
+      const xpPct = Math.round((nft.xp / nft.maxXp) * 100);
+      document.getElementById('detailIcon').textContent = nft.image;
+      document.getElementById('detailName').textContent = nft.name;
+      document.getElementById('detailBadges').innerHTML = `
+        <span class="badge badge-${nft.rarity==='Legendary'?'gold':nft.rarity==='Epic'?'purple':nft.rarity==='Rare'?'primary':'primary'}">${nft.rarity}</span>
+        <span class="badge badge-primary">Stage ${nft.stage}: ${STAGE_NAMES[nft.stage]}</span>`;
+      document.getElementById('detailXP').textContent = `${nft.xp.toLocaleString()} / ${nft.maxXp.toLocaleString()}`;
+      document.getElementById('detailXPbar').style.width = xpPct + '%';
+      document.getElementById('detailTraits').innerHTML = nft.traits.map(t=>`<span class="badge badge-primary">${t}</span>`).join('');
+      document.getElementById('detailReward').textContent = `+${nft.rewards} $SFX/day`;
+      document.getElementById('detailPrice').textContent = `◎ ${nft.price} SOL`;
+      openModal('nftDetailModal');
+    }
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll('.profile-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-'+tab).classList.add('active');
+
+      if (tab === 'evolution') updateEvoShowcase();
+    }
+
+    function updateEvoShowcase() {
+      const nft = myNFTs[0];
+      document.getElementById('evoShowcaseIcon').textContent = nft.image;
+      document.getElementById('evoShowcaseName').textContent = nft.name;
+      const xpPct = Math.round((nft.xp / nft.maxXp) * 100);
+      document.getElementById('evoXPval').textContent = `${nft.xp.toLocaleString()} / ${nft.maxXp.toLocaleString()}`;
+      document.getElementById('evoXPbar').style.width = xpPct + '%';
+      document.getElementById('evoTraits').innerHTML = nft.traits.map(t=>`<span class="badge badge-primary" style="font-size:0.7rem;">${t}</span>`).join('');
+      document.getElementById('evoRewardRate').textContent = `${nft.rewards} $SFX/day`;
+    }
+
+    function updateProfileStats() {
+      const stakedCount = Object.keys(stakingData).length;
+      const sfxBal = SolfluxApp.sfxBalance;
+      const rewards = parseFloat(localStorage.getItem('sfx_rewards') || '0');
+
+      if (SolfluxApp.walletConnected) {
+        document.getElementById('profileAddress').textContent = SolfluxApp.walletAddress;
+        document.getElementById('profileNFTCount').textContent = myNFTs.length;
+        document.getElementById('profileStakedCount').textContent = stakedCount;
+        document.getElementById('profileSFXBal').textContent = sfxBal.toLocaleString();
+        document.getElementById('profileEarned').textContent = Math.floor(rewards).toLocaleString() + ' $SFX';
+
+        // Wallet tab
+        document.getElementById('walletSFX').innerHTML = `${sfxBal.toLocaleString()} <span style="font-size:1.5rem; color:var(--text-muted);">$SFX</span>`;
+        const usdVal = (sfxBal * 0.0842).toFixed(2);
+        document.getElementById('walletUSD').textContent = `≈ $${usdVal} USD`;
+        document.getElementById('walletSFXbal').textContent = `${sfxBal.toLocaleString()} $SFX`;
+        document.getElementById('walletSFXusd').textContent = `≈ $${usdVal}`;
+        document.getElementById('portSFX').textContent = `$${usdVal}`;
+      }
+    }
+
+    function copyAddress() {
+      navigator.clipboard.writeText(SolfluxApp.walletAddress || '8xKj...mN3q').catch(()=>{});
+      showToast('Address copied!', 'success');
+    }
+
+    // Check wallet connection
+    document.addEventListener('DOMContentLoaded', () => {
+      const pc = document.getElementById('profileContent');
+      const nc = document.getElementById('notConnected');
+
+      function checkWallet() {
+        if (SolfluxApp.walletConnected) {
+          pc.style.display = 'block';
+          nc.style.display = 'none';
+          updateProfileStats();
+        } else {
+          pc.style.display = 'none';
+          nc.style.display = 'block';
+        }
+      }
+
+      checkWallet();
+
+      // Override connect to refresh profile
+      document.querySelectorAll('[data-connect-wallet], .btn-connect').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setTimeout(() => { checkWallet(); }, 100);
+        });
+      });
+
+      renderCollection();
+    });
+  </script>
+</body>
+</html>

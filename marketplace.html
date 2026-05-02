@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marketplace — Solflux</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@latest/lib/index.iife.min.js"></script>
+  <style>
+    .mp-header { padding:3rem 0 2rem; border-bottom:1px solid var(--border); margin-bottom:2rem; }
+    .mp-stats { display:flex; gap:2rem; margin-top:1.2rem; flex-wrap:wrap; }
+    .mp-stat { font-family:var(--font-mono); font-size:0.85rem; color:var(--text-muted); }
+    .mp-stat span { color:var(--primary); font-weight:700; }
+
+    .mp-body { display:grid; grid-template-columns:260px 1fr; gap:2rem; padding-bottom:4rem; }
+
+    .filter-section { margin-bottom:1.5rem; }
+    .filter-label {
+      font-family:var(--font-mono); font-size:0.75rem; color:var(--text-muted);
+      letter-spacing:2px; text-transform:uppercase; margin-bottom:0.8rem; display:block;
+    }
+    .filter-options { display:flex; flex-direction:column; gap:6px; }
+    .filter-check {
+      display:flex; align-items:center; gap:8px; cursor:pointer;
+      padding:6px 8px; border-radius:6px;
+      font-size:0.9rem; color:var(--text-muted); transition:all 0.2s;
+    }
+    .filter-check:hover { background:rgba(0, 0, 0, 0.05); color:var(--text); }
+    .filter-check input { accent-color:var(--primary); width:14px; height:14px; }
+    .price-range { display:flex; gap:8px; align-items:center; }
+    .price-range input { width:80px; }
+    .price-range span { color:var(--text-muted); font-size:0.85rem; }
+
+    .mp-toolbar { display:flex; align-items:center; gap:1rem; margin-bottom:1.5rem; flex-wrap:wrap; }
+    .mp-toolbar .search-wrap { flex:1; position:relative; min-width:200px; }
+    .mp-toolbar .search-wrap input { padding-left:36px; }
+    .mp-toolbar .search-icon { position:absolute; left:10px; top:50%; transform:translateY(-50%); color:var(--text-muted); pointer-events:none; }
+    .sort-select { padding:10px 14px; }
+    .view-toggle { display:flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+    .view-btn { padding:8px 12px; background:none; border:none; color:var(--text-muted); cursor:pointer; transition:all 0.2s; font-size:1rem; }
+    .view-btn.active { background:rgba(0, 213, 255, 0.979); color:var(--primary); }
+    .results-count { font-family:var(--font-mono); font-size:0.8rem; color:var(--text-muted); }
+
+    .nft-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.2rem; }
+    .nft-grid.list-view { grid-template-columns:1fr; }
+
+    .nft-card {
+      background:var(--bg-card); border:1px solid var(--border);
+      border-radius:14px; overflow:hidden;
+      transition:all 0.3s; cursor:pointer; position:relative;
+    }
+    .nft-card:hover { border-color:var(--border-hover); transform:translateY(-4px); box-shadow:0 12px 40px rgba(0,212,255,0.1); }
+    .nft-card-img {
+      width:100%; aspect-ratio:1;
+      display:flex; align-items:center; justify-content:center;
+      font-size:5rem; background:var(--bg-card2);
+      position:relative; overflow:hidden;
+    }
+    .nft-card-img::after {
+      content:''; position:absolute; inset:0;
+      background:linear-gradient(to bottom, transparent 60%, rgba(167, 183, 216, 0.6));
+    }
+    .nft-card.list-view .nft-card-img {
+      width:80px; height:80px; aspect-ratio:unset;
+      flex-shrink:0; font-size:2.5rem; border-radius:10px;
+    }
+    .nft-card.list-view { display:flex; align-items:center; gap:1rem; padding:1rem; }
+    .nft-card.list-view .nft-card-body { flex:1; }
+    .nft-card.list-view .nft-card-actions { margin-left:auto; }
+
+    .nft-card-body { padding:1rem; }
+    .nft-card-rarity { position:absolute; top:10px; left:10px; z-index:1; }
+    .nft-card-name { font-family:var(--font-head); font-size:0.95rem; font-weight:800; color:var(--text); margin-bottom:4px; }
+    .nft-card-stage { font-size:0.78rem; color:var(--text-muted); font-family:var(--font-mono); margin-bottom:0.8rem; }
+    .nft-card-price-row { display:flex; align-items:center; justify-content:space-between; }
+    .nft-card-price { font-family:var(--font-head); font-size:1.1rem; font-weight:900; color:var(--text); }
+    .nft-card-price small { font-size:0.75rem; color:var(--text-muted); font-family:var(--font-mono); }
+    .nft-card-actions { margin-top:0.8rem; }
+    .btn-buy {
+      width:100%; padding:9px; background:var(--gradient);
+      color:#f5f5f5; border:none; border-radius:8px;
+      font-family:var(--font-head); font-size:0.85rem; font-weight:700;
+      cursor:pointer; letter-spacing:0.5px; transition:all 0.2s;
+    }
+    .btn-buy:hover { opacity:0.9; transform:scale(0.99); }
+
+    .nft-rarity-badge {
+      padding:3px 8px; border-radius:12px;
+      font-size:0.65rem; font-family:var(--font-mono); font-weight:700;
+      text-transform:uppercase; letter-spacing:1px; border:1px solid;
+    }
+
+    .xp-row { display:flex; align-items:center; gap:6px; margin-top:6px; }
+    .xp-bar { flex:1; height:3px; background:rgba(240, 239, 239, 0.507); border-radius:2px; overflow:hidden; }
+    .xp-fill { height:100%; border-radius:2px; background:var(--gradient); }
+    .xp-label { font-family:var(--font-mono); font-size:0.65rem; color:var(--text-muted); white-space:nowrap; }
+
+    .pagination { display:flex; justify-content:center; gap:0.5rem; margin-top:2rem; }
+    .page-btn {
+      width:36px; height:36px; border-radius:6px;
+      background:var(--bg-card); border:1px solid var(--border);
+      color:var(--text-muted); font-family:var(--font-mono); font-size:0.85rem;
+      cursor:pointer; transition:all 0.2s;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .page-btn.active, .page-btn:hover {
+      border-color:var(--primary); color:var(--primary); background:rgba(0,212,255,0.08);
+    }
+
+    .buy-nft-preview {
+      display:flex; gap:1rem; align-items:center;
+      margin-bottom:1.5rem; padding:1rem;
+      background:var(--bg-card2); border-radius:10px;
+    }
+    .buy-nft-icon {
+      font-size:3rem; width:70px; height:70px;
+      display:flex; align-items:center; justify-content:center;
+      background:var(--bg-deep); border-radius:10px;
+    }
+    .buy-summary { display:flex; flex-direction:column; gap:6px; margin-bottom:1.5rem; }
+    .buy-row { display:flex; justify-content:space-between; font-size:0.9rem; }
+    .buy-row .buy-key { color:var(--text-muted); }
+    .buy-row .buy-val { color:var(--text); font-family:var(--font-mono); }
+    .buy-row.total { border-top:1px solid var(--border); padding-top:8px; margin-top:4px; }
+    .buy-row.total .buy-val { color:var(--primary); font-size:1.1rem; font-weight:700; }
+
+    /* Navbar logo fix */
+   /* Navbar logo fix */
+.navbar {
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 28px !important;
+  box-sizing: border-box;
+  transform: none !important;
+}
+
+.nav-logo {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  text-decoration: none;
+  margin-right: auto;
+  background: transparent !important;
+}
+
+.nav-logo-img {
+  width: 80px;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  background: transparent !important;
+}
+
+.nav-links {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.nav-logo-img {
+  mix-blend-mode: multiply;
+  background: transparent !important;
+}
+.nav-right {
+  margin-left: auto;
+}
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-orb bg-orb-1"></div>
+  <div class="bg-orb bg-orb-2"></div>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <a href="index.html" class="nav-logo" aria-label="Solflux Home">
+  <img src="images/logo.png" class="nav-logo-img" alt="Solflux Logo">
+</a>
+
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="marketplace.html">Marketplace</a></li>
+      <li><a href="staking.html">Staking</a></li>
+      <li><a href="profile.html">My Profile</a></li>
+    </ul>
+    <div class="nav-right">
+      <button class="btn-connect">Connect Wallet</button>
+    </div>
+  </nav>
+
+  <div class="page-wrapper page-content">
+    <div class="container">
+
+      <div class="mp-header">
+        <div class="section-title">NFT <span class="title-accent">Marketplace</span></div>
+        <div class="mp-stats">
+          <div class="mp-stat">Total NFTs: <span id="totalCount">12</span></div>
+          <div class="mp-stat">Floor: <span>◎ 0.6 SOL</span></div>
+          <div class="mp-stat">24h Volume: <span>◎ 1,240 SOL</span></div>
+          <div class="mp-stat">Listed: <span>847</span></div>
+        </div>
+      </div>
+
+      <div class="mp-body">
+
+        <!-- FILTERS -->
+        <aside class="filter-panel">
+          <div class="filter-section">
+            <span class="filter-label">Search</span>
+            <input class="input-field" id="searchInput" placeholder="NFT name or ID..." oninput="filterNFTs()">
+          </div>
+          <div class="filter-section">
+            <span class="filter-label">Rarity</span>
+            <div class="filter-options">
+              <label class="filter-check"><input type="checkbox" value="Legendary" onchange="filterNFTs()"> Legendary</label>
+              <label class="filter-check"><input type="checkbox" value="Epic" onchange="filterNFTs()"> Epic</label>
+              <label class="filter-check"><input type="checkbox" value="Rare" onchange="filterNFTs()"> Rare</label>
+              <label class="filter-check"><input type="checkbox" value="Common" onchange="filterNFTs()"> Common</label>
+            </div>
+          </div>
+          <div class="filter-section">
+            <span class="filter-label">Stage</span>
+            <div class="filter-options">
+              <label class="filter-check"><input type="checkbox" value="3" onchange="filterNFTs()"> Ascended (3)</label>
+              <label class="filter-check"><input type="checkbox" value="2" onchange="filterNFTs()"> Evolved (2)</label>
+              <label class="filter-check"><input type="checkbox" value="1" onchange="filterNFTs()"> Genesis (1)</label>
+            </div>
+          </div>
+          <div class="filter-section">
+            <span class="filter-label">Price Range (SOL)</span>
+            <div class="price-range">
+              <input class="input-field" id="priceMin" placeholder="Min" type="number" oninput="filterNFTs()">
+              <span>—</span>
+              <input class="input-field" id="priceMax" placeholder="Max" type="number" oninput="filterNFTs()">
+            </div>
+          </div>
+          <button class="btn-secondary" style="width:100%; margin-top:0.5rem;" onclick="resetFilters()">Reset Filters</button>
+        </aside>
+
+        <!-- NFT GRID -->
+        <div class="mp-right">
+          <div class="mp-toolbar">
+            <div class="search-wrap">
+              <span class="search-icon">🔍</span>
+              <input class="input-field" id="searchInput2" placeholder="Quick search..." oninput="filterNFTs()">
+            </div>
+            <select class="input-field sort-select" id="sortSelect" onchange="filterNFTs()" style="width:auto;">
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="rarity">Rarity</option>
+              <option value="xp">XP (Highest)</option>
+            </select>
+            <div class="view-toggle">
+              <button class="view-btn active" onclick="setView('grid',this)" title="Grid">⊞</button>
+              <button class="view-btn" onclick="setView('list',this)" title="List">☰</button>
+            </div>
+            <span class="results-count" id="resultsCount">12 items</span>
+          </div>
+
+          <div class="nft-grid" id="nftGrid"></div>
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BUY MODAL -->
+  <div class="modal-overlay" id="buyModal">
+    <div class="modal-box">
+      <button class="modal-close">✕</button>
+      <div class="modal-title">Confirm Purchase</div>
+      <div class="buy-nft-preview">
+        <div class="buy-nft-icon" id="buyModalIcon">🤖</div>
+        <div>
+          <div style="font-family:var(--font-head); font-weight:800; font-size:1.05rem;" id="buyModalName">NFT Name</div>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;" id="buyModalRarity">Rarity • Stage</div>
+        </div>
+      </div>
+      <div class="buy-summary">
+        <div class="buy-row"><span class="buy-key">NFT Price</span><span class="buy-val" id="buyModalPrice">0 SOL</span></div>
+        <div class="buy-row"><span class="buy-key">Marketplace Fee (2%)</span><span class="buy-val" id="buyModalFee">0 SOL</span></div>
+        <div class="buy-row"><span class="buy-key">Creator Royalty (5%)</span><span class="buy-val" id="buyModalRoyalty">0 SOL</span></div>
+        <div class="buy-row total">
+          <span class="buy-key" style="font-weight:700;">Total</span>
+          <span class="buy-val" id="buyModalTotal">0 SOL</span>
+        </div>
+      </div>
+      <button class="btn-primary" style="width:100%;" onclick="confirmPurchase()">Confirm & Buy</button>
+      <div style="text-align:center; font-size:0.75rem; color:var(--text-muted); margin-top:1rem;">
+        Transaction will be signed via your connected wallet
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    let currentView = 'grid';
+    let currentPage = 1;
+    const perPage = 9;
+    let filteredNFTs = [...NFT_DATA];
+    let selectedNFT = null;
+    const RARITY_ORDER = { Legendary:4, Epic:3, Rare:2, Common:1 };
+
+    function getRarityStyle(rarity) {
+      const c = RARITY_COLORS[rarity];
+      return `background:${c}18; color:${c}; border-color:${c}44;`;
+    }
+
+    function renderNFTCard(nft) {
+      const xpPct = Math.round((nft.xp / nft.maxXp) * 100);
+      const stageName = STAGE_NAMES[nft.stage];
+      if (currentView === 'list') {
+        return `
+          <div class="nft-card list-view" onclick="openBuyModal(${nft.id})">
+            <div class="nft-card-img" style="border-radius:10px;">${nft.image}</div>
+            <div class="nft-card-body" style="padding:0; flex:1;">
+              <div class="nft-card-name">${nft.name}</div>
+              <div style="display:flex; gap:8px; align-items:center; margin-top:4px;">
+                <span class="nft-rarity-badge" style="${getRarityStyle(nft.rarity)}">${nft.rarity}</span>
+                <span class="nft-card-stage">Stage ${nft.stage}: ${stageName}</span>
+              </div>
+              <div class="xp-row">
+                <div class="xp-bar"><div class="xp-fill" style="width:${xpPct}%;"></div></div>
+                <span class="xp-label">XP ${nft.xp.toLocaleString()}/${nft.maxXp.toLocaleString()}</span>
+              </div>
+            </div>
+            <div class="nft-card-actions" style="text-align:right;">
+              <div style="font-family:var(--font-head); font-size:1.2rem; font-weight:900; margin-bottom:8px;">
+                ◎ ${nft.price} <small style="color:var(--text-muted); font-size:0.75rem;">SOL</small>
+              </div>
+              <button class="btn-buy" style="width:auto; padding:8px 20px;">Buy Now</button>
+            </div>
+          </div>`;
+      }
+      return `
+        <div class="nft-card" onclick="openBuyModal(${nft.id})">
+          <div class="nft-card-img">
+            ${nft.image}
+            <div class="nft-card-rarity">
+              <span class="nft-rarity-badge" style="${getRarityStyle(nft.rarity)}">${nft.rarity}</span>
+            </div>
+          </div>
+          <div class="nft-card-body">
+            <div class="nft-card-name">${nft.name}</div>
+            <div class="nft-card-stage">Stage ${nft.stage}: ${stageName}</div>
+            <div class="xp-row">
+              <div class="xp-bar"><div class="xp-fill" style="width:${xpPct}%;"></div></div>
+              <span class="xp-label">${xpPct}%</span>
+            </div>
+            <div class="nft-card-price-row" style="margin-top:0.8rem;">
+              <div class="nft-card-price">◎ ${nft.price} <small>SOL</small></div>
+              <div style="font-family:var(--font-mono); font-size:0.75rem; color:var(--accent);">+${nft.rewards} $SFX/day</div>
+            </div>
+            <div class="nft-card-actions">
+              <button class="btn-buy">Buy Now</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function filterNFTs() {
+      const s1 = document.getElementById('searchInput').value.toLowerCase();
+      const s2 = document.getElementById('searchInput2').value.toLowerCase();
+      const search = s1 + s2;
+      const rarChecks = [...document.querySelectorAll('.filter-options input[value]:checked')]
+        .filter(i => ['Legendary','Epic','Rare','Common'].includes(i.value)).map(i=>i.value);
+      const stageChecks = [...document.querySelectorAll('.filter-options input[value]:checked')]
+        .filter(i => ['1','2','3'].includes(i.value)).map(i=>parseInt(i.value));
+      const priceMin = parseFloat(document.getElementById('priceMin').value) || 0;
+      const priceMax = parseFloat(document.getElementById('priceMax').value) || Infinity;
+      const sort = document.getElementById('sortSelect').value;
+
+      filteredNFTs = NFT_DATA.filter(n => {
+        if (search && !n.name.toLowerCase().includes(search)) return false;
+        if (rarChecks.length && !rarChecks.includes(n.rarity)) return false;
+        if (stageChecks.length && !stageChecks.includes(n.stage)) return false;
+        if (n.price < priceMin || n.price > priceMax) return false;
+        return true;
+      });
+
+      if (sort === 'price-asc') filteredNFTs.sort((a,b) => a.price - b.price);
+      else if (sort === 'price-desc') filteredNFTs.sort((a,b) => b.price - a.price);
+      else if (sort === 'rarity') filteredNFTs.sort((a,b) => RARITY_ORDER[b.rarity] - RARITY_ORDER[a.rarity]);
+      else if (sort === 'xp') filteredNFTs.sort((a,b) => b.xp - a.xp);
+
+      currentPage = 1;
+      renderPage();
+    }
+
+    function renderPage() {
+      const start = (currentPage - 1) * perPage;
+      const grid = document.getElementById('nftGrid');
+      grid.className = `nft-grid${currentView === 'list' ? ' list-view' : ''}`;
+      grid.innerHTML = filteredNFTs.slice(start, start + perPage).map(renderNFTCard).join('');
+      document.getElementById('resultsCount').textContent = `${filteredNFTs.length} items`;
+      renderPagination();
+    }
+
+    function renderPagination() {
+      const total = Math.ceil(filteredNFTs.length / perPage);
+      const p = document.getElementById('pagination');
+      if (total <= 1) { p.innerHTML = ''; return; }
+      p.innerHTML = Array.from({length:total}, (_,i) =>
+        `<button class="page-btn${i+1===currentPage?' active':''}" onclick="goPage(${i+1})">${i+1}</button>`
+      ).join('');
+    }
+
+    function goPage(n) { currentPage = n; renderPage(); window.scrollTo({top:200,behavior:'smooth'}); }
+
+    function setView(v, btn) {
+      currentView = v;
+      document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderPage();
+    }
+
+    function resetFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('searchInput2').value = '';
+      document.getElementById('priceMin').value = '';
+      document.getElementById('priceMax').value = '';
+      document.querySelectorAll('.filter-options input[type=checkbox]').forEach(c => c.checked = false);
+      document.getElementById('sortSelect').value = 'price-asc';
+      filterNFTs();
+    }
+
+    function openBuyModal(id) {
+      if (!SolfluxApp.walletConnected) {
+        showToast('Connect your wallet first!', 'warning');
+        return;
+      }
+      selectedNFT = NFT_DATA.find(n => n.id === id);
+      if (!selectedNFT) return;
+      document.getElementById('buyModalIcon').textContent = selectedNFT.image;
+      document.getElementById('buyModalName').textContent = selectedNFT.name;
+      document.getElementById('buyModalRarity').textContent = `${selectedNFT.rarity} • Stage ${selectedNFT.stage}: ${STAGE_NAMES[selectedNFT.stage]}`;
+      const fee = (selectedNFT.price * 0.02).toFixed(3);
+      const royalty = (selectedNFT.price * 0.05).toFixed(3);
+      const total = (selectedNFT.price + parseFloat(fee) + parseFloat(royalty)).toFixed(3);
+      document.getElementById('buyModalPrice').textContent = `◎ ${selectedNFT.price} SOL`;
+      document.getElementById('buyModalFee').textContent = `◎ ${fee} SOL`;
+      document.getElementById('buyModalRoyalty').textContent = `◎ ${royalty} SOL`;
+      document.getElementById('buyModalTotal').textContent = `◎ ${total} SOL`;
+      openModal('buyModal');
+    }
+
+    function confirmPurchase() {
+      if (!selectedNFT) return;
+      closeModal('buyModal');
+      showToast(`Processing purchase of ${selectedNFT.name}...`, 'info');
+      setTimeout(() => {
+        SolfluxApp.ownedNFTs.push(selectedNFT.id);
+        SolfluxApp.saveState();
+        showToast(`${selectedNFT.name} added to your collection!`, 'success');
+      }, 2000);
+    }
+
+    filterNFTs();
+  </script>
+</body>
+</html>

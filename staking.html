@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staking — Solflux</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@latest/lib/index.iife.min.js"></script>
+  <style>
+.stake-overview .overview-card {
+  opacity: 1 !important;
+}
+.stake-overview .animate-on-scroll {
+  opacity: 1 !important;
+}
+    .stake-header { padding:3rem 0 2rem; }
+    .stake-overview { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-top:2rem; margin-bottom:2.5rem; }
+    .overview-card {
+      background:var(--bg-card); border:1px solid var(--border);
+      border-radius:14px; padding:1.5rem; position:relative; overflow:hidden;
+    }
+    .overview-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; }
+    .ov-1::before { background:var(--primary); }
+    .ov-2::before { background:var(--accent); }
+    .ov-3::before { background:var(--gold); }
+    .ov-4::before { background:var(--accent2); }
+    .ov-icon { font-size:1.8rem; margin-bottom:0.8rem; }
+    .ov-val { font-family:var(--font-head); font-size:1.8rem; font-weight:900; }
+    .ov-1 .ov-val { color:var(--primary); }
+    .ov-2 .ov-val { color:var(--accent); }
+    .ov-3 .ov-val { color:var(--gold); }
+    .ov-4 .ov-val { color:var(--accent2); }
+    .ov-label { font-size:0.8rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; margin-top:4px; }
+    .ov-sub { font-family:var(--font-mono); font-size:0.75rem; color:var(--text-muted); margin-top:6px; }
+
+    .stake-body { display:grid; grid-template-columns:1fr 1fr; gap:2rem; padding-bottom:4rem; }
+    .panel-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.2rem; }
+    .panel-title { font-family:var(--font-head); font-size:1.1rem; font-weight:800; color:var(--text); }
+
+    .nft-stake-card {
+      background:var(--bg-card); border:1px solid var(--border);
+      border-radius:12px; padding:1rem;
+      display:flex; align-items:center; gap:1rem; margin-bottom:1rem;
+      transition:all 0.2s;
+    }
+    .nft-stake-card:hover { border-color:var(--border-hover); }
+    .nft-stake-icon {
+      font-size:2.2rem; width:60px; height:60px;
+      background:var(--bg-card2); border-radius:10px;
+      display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    }
+    .nft-stake-info { flex:1; }
+    .nft-stake-name { font-family:var(--font-head); font-size:0.9rem; font-weight:700; color:var(--text); margin-bottom:2px; }
+    .nft-stake-meta { font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted); }
+    .nft-stake-reward { font-family:var(--font-mono); font-size:0.75rem; color:var(--accent); margin-top:4px; }
+    .stake-btn-wrap { display:flex; flex-direction:column; gap:4px; align-items:flex-end; }
+    .btn-stake, .btn-unstake {
+      padding:7px 16px; border-radius:7px;
+      font-family:var(--font-body); font-weight:700; font-size:0.82rem;
+      cursor:pointer; transition:all 0.2s; letter-spacing:0.5px; border:none;
+    }
+    .btn-stake { background:var(--gradient); color:#fff; }
+    .btn-stake:hover { opacity:0.85; }
+    .btn-unstake { background:rgba(255,77,109,0.12); border:1px solid rgba(255,77,109,0.3); color:#ff4d6d; }
+    .btn-unstake:hover { background:rgba(255,77,109,0.2); }
+    .staked-indicator { display:flex; align-items:center; gap:4px; font-family:var(--font-mono); font-size:0.7rem; color:var(--accent); }
+    .staked-dot { width:6px; height:6px; border-radius:50%; background:var(--accent); animation:pulse 1.5s infinite; }
+
+    .rewards-card { background:var(--bg-card); border:1px solid var(--border); border-radius:14px; padding:1.5rem; margin-bottom:1.5rem; }
+    .rewards-card-title { font-family:var(--font-head); font-size:1rem; font-weight:800; color:var(--text); margin-bottom:1rem; }
+    .reward-claimable {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:1.2rem; background:rgba(0,255,179,0.05);
+      border:1px solid rgba(0,255,179,0.2); border-radius:10px; margin-bottom:1rem;
+    }
+    .reward-claimable-val { font-family:var(--font-head); font-size:2rem; font-weight:900; color:var(--accent); }
+    .reward-claimable-lab { font-size:0.78rem; color:var(--text-muted); margin-top:2px; }
+    .claim-btn {
+      padding:10px 24px; background:var(--accent); color:var(--bg-deep); border:none; border-radius:8px;
+      font-family:var(--font-head); font-weight:800; font-size:0.9rem; cursor:pointer; transition:all 0.2s;
+    }
+    .claim-btn:hover { opacity:0.85; transform:scale(0.98); }
+    .claim-btn:disabled { opacity:0.4; cursor:not-allowed; }
+
+    .apy-tiers { display:flex; flex-direction:column; gap:8px; }
+    .apy-tier { display:flex; align-items:center; gap:10px; padding:10px 12px; background:var(--bg-card2); border-radius:8px; font-size:0.85rem; }
+    .apy-tier-icon { font-size:1.2rem; width:32px; text-align:center; }
+    .apy-tier-name { flex:1; color:var(--text-muted); }
+    .apy-tier-val { font-family:var(--font-mono); font-weight:700; }
+    .multiplier { display:inline-flex; align-items:center; gap:3px; padding:2px 7px; border-radius:4px; font-size:0.68rem; font-family:var(--font-mono); background:rgba(255,200,87,0.1); color:var(--gold); border:1px solid rgba(255,200,87,0.2); }
+
+    .stake-timer { font-family:var(--font-mono); font-size:1.2rem; color:var(--primary); text-align:center; padding:0.8rem; background:var(--bg-card2); border-radius:8px; letter-spacing:3px; }
+
+    .history-item { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.04); font-size:0.85rem; }
+    .history-item:last-child { border-bottom:none; }
+    .history-icon { font-size:1.2rem; width:30px; text-align:center; }
+    .history-desc { flex:1; color:var(--text-muted); }
+    .history-val { font-family:var(--font-mono); }
+    .history-val.pos { color:var(--accent); }
+    .history-time { font-size:0.72rem; color:var(--text-muted); }
+
+    /* TX MODAL */
+    .tx-overlay {
+      position:fixed; inset:0; background:rgba(0,0,0,0.88);
+      backdrop-filter:blur(10px); z-index:9999;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .tx-box {
+      background:#071628; border:1px solid rgba(0,212,255,0.25);
+      border-radius:18px; padding:1.8rem; width:360px;
+      font-family:'Rajdhani',sans-serif; animation:fadeInUp 0.25s ease;
+    }
+    .tx-header { display:flex; align-items:center; gap:10px; margin-bottom:1.4rem; }
+    .tx-phantom-logo {
+      width:36px; height:36px; border-radius:10px;
+      background:linear-gradient(135deg,#ab9ff2,#7c56f0);
+      display:flex; align-items:center; justify-content:center;
+      font-size:1.1rem;
+    }
+    .tx-header-title { font-size:0.72rem; color:#6a8aaa; letter-spacing:1px; text-transform:uppercase; }
+    .tx-header-sub { font-weight:800; color:#e2f0ff; font-size:1rem; margin-top:1px; }
+    .tx-details { background:rgba(0,0,0,0.35); border-radius:10px; padding:1rem; margin-bottom:1.2rem; }
+    .tx-row { display:flex; justify-content:space-between; align-items:center; padding:5px 0; }
+    .tx-row:not(:last-child) { border-bottom:1px solid rgba(255,255,255,0.04); }
+    .tx-key { color:#6a8aaa; font-size:0.82rem; }
+    .tx-val { color:#e2f0ff; font-size:0.82rem; font-weight:600; }
+    .tx-fee { color:#ffc857; }
+    .tx-network { color:#00ffb3; }
+    .tx-actions { display:flex; gap:10px; }
+    .tx-cancel {
+      flex:1; padding:12px; border-radius:9px;
+      background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1);
+      color:#6a8aaa; font-family:'Rajdhani',sans-serif; font-size:0.95rem;
+      font-weight:700; cursor:pointer; letter-spacing:0.5px; transition:all 0.2s;
+    }
+    .tx-cancel:hover { background:rgba(255,255,255,0.1); color:#e2f0ff; }
+    .tx-approve {
+      flex:2; padding:12px; border-radius:9px;
+      background:linear-gradient(135deg,#ab9ff2,#7c56f0);
+      border:none; color:#fff;
+      font-family:'Rajdhani',sans-serif; font-size:0.95rem;
+      font-weight:800; cursor:pointer; letter-spacing:0.5px; transition:all 0.2s;
+    }
+    .tx-approve:hover { opacity:0.9; transform:scale(0.99); }
+    .tx-approve:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+
+    /* TX SUCCESS TOAST */
+    .tx-success {
+      position:fixed; bottom:2rem; right:2rem; z-index:9999;
+      background:#071628; border:1px solid rgba(0,255,179,0.35);
+      border-radius:14px; padding:1.2rem 1.4rem; width:320px;
+      font-family:'Rajdhani',sans-serif;
+      animation:fadeInUp 0.3s ease;
+    }
+    .tx-success-header { display:flex; align-items:center; gap:8px; margin-bottom:0.7rem; }
+    .tx-success-icon { width:28px; height:28px; border-radius:50%; background:rgba(0,255,179,0.15); display:flex; align-items:center; justify-content:center; font-size:0.85rem; color:#00ffb3; font-weight:900; }
+    .tx-success-title { font-weight:800; color:#00ffb3; font-size:0.95rem; }
+    .tx-hash-label { font-size:0.72rem; color:#6a8aaa; margin-bottom:3px; }
+    .tx-hash { font-family:'Share Tech Mono',monospace; font-size:0.68rem; color:#00d4ff; background:rgba(0,0,0,0.3); padding:5px 8px; border-radius:5px; word-break:break-all; }
+    .tx-solscan { display:inline-block; margin-top:7px; font-size:0.76rem; color:#7b5cff; text-decoration:none; }
+    .tx-solscan:hover { color:#00d4ff; }
+    .navbar {
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 28px !important;
+  box-sizing: border-box;
+  transform: none !important;
+}
+
+.nav-logo {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  text-decoration: none;
+  margin-right: auto;
+  background: transparent !important;
+}
+
+.nav-logo-img {
+  width: 80px;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  background: transparent !important;
+}
+
+.nav-links {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.nav-right {
+  margin-left: auto;
+}
+.nav-logo-img {
+  mix-blend-mode: multiply;
+  background: transparent !important;
+}
+body {
+  background: #021520 !important;
+}
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-orb bg-orb-1"></div>
+  <div class="bg-orb bg-orb-2"></div>
+
+  <nav class="navbar">
+    <a href="index.html" class="nav-logo" aria-label="Solflux Home">
+  <img src="images/logo.png" class="nav-logo-img" alt="Solflux Logo">
+</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="marketplace.html">Marketplace</a></li>
+      <li><a href="staking.html">Staking</a></li>
+      <li><a href="profile.html">My Profile</a></li>
+    </ul>
+    <div class="nav-right">
+      <button class="btn-connect">Connect Wallet</button>
+    </div>
+  </nav>
+
+  <div class="page-wrapper page-content">
+    <div class="container">
+
+      <div class="stake-header">
+        <div class="section-title">NFT <span class="title-accent">Staking</span></div>
+        <div class="section-subtitle">Lock your NFTs to earn passive $SFX rewards. Higher stage NFTs earn more.</div>
+      </div>
+
+      <div class="stake-overview">
+        <div class="overview-card ov-1 animate-on-scroll">
+          <div class="ov-icon">⚡</div>
+          <div class="ov-val" id="stakedCount">0</div>
+          <div class="ov-label">NFTs Staked</div>
+          <div class="ov-sub">of 12 total</div>
+        </div>
+        <div class="overview-card ov-2 animate-on-scroll">
+          <div class="ov-icon">💎</div>
+          <div class="ov-val" id="totalRewards">0</div>
+          <div class="ov-label">$SFX Earned</div>
+          <div class="ov-sub">Lifetime rewards</div>
+        </div>
+        <div class="overview-card ov-3 animate-on-scroll">
+          <div class="ov-icon">📈</div>
+          <div class="ov-val" id="currentAPY">0%</div>
+          <div class="ov-label">Current APY</div>
+          <div class="ov-sub">Based on staked NFTs</div>
+        </div>
+        <div class="overview-card ov-4 animate-on-scroll">
+          <div class="ov-icon">⏱️</div>
+          <div class="ov-val" id="daysStaked">0</div>
+          <div class="ov-label">Days Staking</div>
+          <div class="ov-sub">Streak active</div>
+        </div>
+      </div>
+
+      <div class="stake-body">
+
+        <!-- LEFT -->
+        <div class="stake-panel">
+          <div class="panel-header">
+            <div class="panel-title">Your NFTs</div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn-secondary btn-sm" onclick="stakeAll()">⚡ Stake All</button>
+              <button class="btn-secondary btn-sm" style="border-color:#ff4d6d; color:#ff4d6d;" onclick="unstakeAll()">↩ Unstake All</button>
+            </div>
+          </div>
+          <div id="nftStakeList"></div>
+          <div class="card" style="text-align:center; padding:2rem; border-style:dashed;">
+            <div style="font-size:2rem; margin-bottom:0.5rem;">🛒</div>
+            <div style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1rem;">Want more NFTs to stake?</div>
+            <a href="marketplace.html" class="btn-primary btn-sm">Browse Marketplace</a>
+          </div>
+        </div>
+
+        <!-- RIGHT -->
+        <div class="rewards-panel">
+          <div class="rewards-card">
+            <div class="rewards-card-title">🏆 Claimable Rewards</div>
+            <div class="reward-claimable">
+              <div>
+                <div class="reward-claimable-val" id="claimableAmount">0 <span style="font-size:1rem;">$SFX</span></div>
+                <div class="reward-claimable-lab">Available to claim</div>
+                <div style="font-family:var(--font-mono); font-size:0.75rem; color:var(--text-muted); margin-top:4px;" id="dailyRate">+0 $SFX / day</div>
+              </div>
+              <button class="claim-btn" id="claimBtn" onclick="claimRewards()" disabled>Claim</button>
+            </div>
+            <div style="font-size:0.8rem; color:var(--text-muted);">
+              Next reward cycle:
+              <div class="stake-timer" style="margin-top:6px;" id="rewardTimer">04:32:18</div>
+            </div>
+          </div>
+
+          <div class="rewards-card">
+            <div class="rewards-card-title">📊 Reward Tiers</div>
+            <div class="apy-tiers">
+              <div class="apy-tier">
+                <div class="apy-tier-icon">🤖</div>
+                <div class="apy-tier-name">Stage 3 — Ascended</div>
+                <div class="apy-tier-val" style="color:var(--gold);">45% APY</div>
+                <span class="multiplier">3× boost</span>
+              </div>
+              <div class="apy-tier">
+                <div class="apy-tier-icon">🦅</div>
+                <div class="apy-tier-name">Stage 2 — Evolved</div>
+                <div class="apy-tier-val" style="color:var(--accent2);">28% APY</div>
+                <span class="multiplier">2× boost</span>
+              </div>
+              <div class="apy-tier">
+                <div class="apy-tier-icon">👻</div>
+                <div class="apy-tier-name">Stage 1 — Genesis</div>
+                <div class="apy-tier-val" style="color:var(--primary);">15% APY</div>
+                <span class="multiplier">1× boost</span>
+              </div>
+              <div class="apy-tier" style="background:rgba(255,200,87,0.05); border:1px solid rgba(255,200,87,0.15);">
+                <div class="apy-tier-icon">🔥</div>
+                <div class="apy-tier-name">30+ Day Streak Bonus</div>
+                <div class="apy-tier-val" style="color:var(--gold);">+5% APY</div>
+                <span class="multiplier">Extra</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="rewards-card">
+            <div class="rewards-card-title">📋 Recent Activity</div>
+            <div id="stakeHistory">
+              <div class="history-item">
+                <div class="history-icon">⚡</div>
+                <div class="history-desc">Staking session started</div>
+                <div class="history-val pos">+0 $SFX</div>
+                <div class="history-time">Just now</div>
+              </div>
+              <div class="history-item">
+                <div class="history-icon">ℹ️</div>
+                <div class="history-desc">Stake your NFTs to start earning</div>
+                <div class="history-val" style="color:var(--text-muted);">—</div>
+                <div class="history-time"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    // ===== STATE =====
+    let stakingData = JSON.parse(localStorage.getItem('sfx_staking') || '{}');
+    let simulatedRewards = parseFloat(localStorage.getItem('sfx_rewards') || '0');
+
+    // ===== TX SIMULATOR =====
+    function generateTxHash() {
+      const chars = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+      let h = '';
+      for (let i = 0; i < 88; i++) h += chars[Math.floor(Math.random() * chars.length)];
+      return h;
+    }
+
+    function showTxModal(type, nftName, onApprove) {
+      const titles = { stake:'Confirm Stake', unstake:'Confirm Unstake', claim:'Claim Rewards' };
+      const actions = { stake:'Lock NFT in Vault', unstake:'Release NFT', claim:'Mint $SFX Tokens' };
+      const fee = (Math.random() * 0.002 + 0.00105).toFixed(6);
+
+      const overlay = document.createElement('div');
+      overlay.className = 'tx-overlay';
+      overlay.innerHTML = `
+        <div class="tx-box">
+          <div class="tx-header">
+            <div class="tx-phantom-logo">👻</div>
+            <div>
+              <div class="tx-header-title">Phantom Wallet · Solana</div>
+              <div class="tx-header-sub">${titles[type]}</div>
+            </div>
+          </div>
+          <div class="tx-details">
+            <div class="tx-row">
+              <span class="tx-key">Action</span>
+              <span class="tx-val">${actions[type]}</span>
+            </div>
+            <div class="tx-row">
+              <span class="tx-key">Asset</span>
+              <span class="tx-val" style="color:#00d4ff;">${nftName}</span>
+            </div>
+            <div class="tx-row">
+              <span class="tx-key">Program</span>
+              <span class="tx-val" style="font-family:monospace; font-size:0.72rem;">SFXk...1111</span>
+            </div>
+            <div class="tx-row">
+              <span class="tx-key">Network</span>
+              <span class="tx-val tx-network">Devnet</span>
+            </div>
+            <div class="tx-row">
+              <span class="tx-key">Network Fee</span>
+              <span class="tx-val tx-fee">◎ ${fee} SOL</span>
+            </div>
+          </div>
+          <div class="tx-actions">
+            <button class="tx-cancel" id="txCancel">Cancel</button>
+            <button class="tx-approve" id="txApprove">Approve</button>
+          </div>
+        </div>
+      `;
+
+      document.body.appendChild(overlay);
+
+      document.getElementById('txCancel').onclick = () => {
+        overlay.remove();
+        showToast('Transaction rejected.', 'error');
+      };
+
+      document.getElementById('txApprove').onclick = () => {
+        const btn = document.getElementById('txApprove');
+        btn.textContent = 'Processing...';
+        btn.disabled = true;
+
+        setTimeout(() => {
+          overlay.remove();
+          const hash = generateTxHash();
+          showTxSuccess(type, hash);
+          if (onApprove) onApprove();
+        }, 1800);
+      };
+    }
+
+    function showTxSuccess(type, hash) {
+      const msgs = {
+        stake:   'NFT Staked Successfully',
+        unstake: 'NFT Unstaked Successfully',
+        claim:   'Rewards Claimed'
+      };
+      const short = hash.slice(0, 10) + '...' + hash.slice(-10);
+
+      const el = document.createElement('div');
+      el.className = 'tx-success';
+      el.innerHTML = `
+        <div class="tx-success-header">
+          <div class="tx-success-icon">✓</div>
+          <div class="tx-success-title">${msgs[type]}</div>
+        </div>
+        <div class="tx-hash-label">Transaction Signature</div>
+        <div class="tx-hash">${short}</div>
+        <a class="tx-solscan" href="https://solscan.io/tx/${hash}?cluster=devnet" target="_blank">
+          View on Solscan →
+        </a>
+      `;
+
+      document.body.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(20px)';
+        el.style.transition = 'all 0.4s';
+        setTimeout(() => el.remove(), 400);
+      }, 6000);
+    }
+
+    // ===== STAKING LOGIC =====
+    function getAPY(stage) { return stage === 3 ? 45 : stage === 2 ? 28 : 15; }
+    function getDailyReward(nft) { return nft.rewards; }
+    function getTotalDailyRewards() {
+      return NFT_DATA.filter(n => stakingData[n.id]).reduce((s, n) => s + getDailyReward(n), 0);
+    }
+
+    function updateOverview() {
+      const count = Object.keys(stakingData).length;
+      document.getElementById('stakedCount').textContent = count;
+      document.getElementById('totalRewards').textContent = Math.floor(simulatedRewards).toLocaleString();
+
+      const avgAPY = count > 0
+        ? NFT_DATA.filter(n => stakingData[n.id]).reduce((s, n) => s + getAPY(n.stage), 0) / count
+        : 0;
+      document.getElementById('currentAPY').textContent = avgAPY > 0 ? avgAPY.toFixed(1) + '%' : '0%';
+
+      const days = count > 0
+        ? Math.floor((Date.now() - Math.min(...Object.values(stakingData).map(s => s.stakedAt))) / 86400000)
+        : 0;
+      document.getElementById('daysStaked').textContent = days;
+
+      const daily = getTotalDailyRewards();
+      document.getElementById('dailyRate').textContent = `+${daily} $SFX / day`;
+
+      const claimable = Math.floor(simulatedRewards);
+      document.getElementById('claimableAmount').innerHTML =
+        `${claimable.toLocaleString()} <span style="font-size:1rem;">$SFX</span>`;
+      document.getElementById('claimBtn').disabled = claimable === 0;
+    }
+
+    function renderNFTList() {
+      const list = document.getElementById('nftStakeList');
+      list.innerHTML = NFT_DATA.slice(0, 6).map(nft => {
+        const isStaked = !!stakingData[nft.id];
+        const rarityColor = RARITY_COLORS[nft.rarity];
+        return `
+          <div class="nft-stake-card" id="stakeCard_${nft.id}">
+            <div class="nft-stake-icon">${nft.image}</div>
+            <div class="nft-stake-info">
+              <div class="nft-stake-name">${nft.name}</div>
+              <div class="nft-stake-meta" style="color:${rarityColor};">
+                ${nft.rarity} · Stage ${nft.stage}: ${STAGE_NAMES[nft.stage]}
+              </div>
+              <div class="nft-stake-reward">+${getDailyReward(nft)} $SFX/day · ${getAPY(nft.stage)}% APY</div>
+            </div>
+            <div class="stake-btn-wrap">
+              ${isStaked ? `
+                <div class="staked-indicator"><span class="staked-dot"></span> Staked</div>
+                <button class="btn-unstake" onclick="toggleStake(${nft.id})">Unstake</button>
+              ` : `
+                <button class="btn-stake" onclick="toggleStake(${nft.id})">⚡ Stake</button>
+              `}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function toggleStake(id) {
+      if (!SolfluxApp.walletConnected) {
+        showToast('Connect your wallet first!', 'warning');
+        return;
+      }
+      const nft = NFT_DATA.find(n => n.id === id);
+      const isStaked = !!stakingData[id];
+      const type = isStaked ? 'unstake' : 'stake';
+
+      showTxModal(type, nft.name, () => {
+        if (isStaked) {
+          delete stakingData[id];
+          addHistory('↩', `Unstaked ${nft.name}`, null);
+          showToast(`${nft.name} unstaked!`, 'info');
+        } else {
+          stakingData[id] = { stakedAt: Date.now(), claimed: 0 };
+          addHistory('⚡', `Staked ${nft.name}`, `+${getDailyReward(nft)} $SFX/day`);
+          showToast(`${nft.name} staking! +${getDailyReward(nft)} $SFX/day`, 'success');
+        }
+        localStorage.setItem('sfx_staking', JSON.stringify(stakingData));
+        renderNFTList();
+        updateOverview();
+      });
+    }
+
+    function stakeAll() {
+      if (!SolfluxApp.walletConnected) { showToast('Connect wallet first!', 'warning'); return; }
+      showTxModal('stake', 'All NFTs (6)', () => {
+        NFT_DATA.slice(0, 6).forEach(n => {
+          if (!stakingData[n.id]) stakingData[n.id] = { stakedAt: Date.now(), claimed: 0 };
+        });
+        localStorage.setItem('sfx_staking', JSON.stringify(stakingData));
+        addHistory('⚡', 'Staked all NFTs', `+${getTotalDailyRewards()} $SFX/day`);
+        showToast('All NFTs staked! Rewards accumulating...', 'success');
+        renderNFTList();
+        updateOverview();
+      });
+    }
+
+    function unstakeAll() {
+      if (!SolfluxApp.walletConnected) { showToast('Connect wallet first!', 'warning'); return; }
+      showTxModal('unstake', 'All NFTs', () => {
+        stakingData = {};
+        localStorage.setItem('sfx_staking', JSON.stringify(stakingData));
+        addHistory('↩', 'Unstaked all NFTs', null);
+        showToast('All NFTs unstaked', 'info');
+        renderNFTList();
+        updateOverview();
+      });
+    }
+
+    function claimRewards() {
+      if (simulatedRewards < 1) return;
+      const amount = Math.floor(simulatedRewards);
+      showTxModal('claim', `${amount.toLocaleString()} $SFX`, () => {
+        simulatedRewards -= amount;
+        localStorage.setItem('sfx_rewards', simulatedRewards.toString());
+        SolfluxApp.sfxBalance += amount;
+        SolfluxApp.saveState();
+        addHistory('💎', 'Claimed rewards', `+${amount.toLocaleString()} $SFX`);
+        showToast(`${amount.toLocaleString()} $SFX claimed!`, 'success');
+        updateOverview();
+      });
+    }
+
+    const historyLog = [];
+    function addHistory(icon, desc, val) {
+      historyLog.unshift({ icon, desc, val, time: 'Just now' });
+      if (historyLog.length > 5) historyLog.pop();
+      document.getElementById('stakeHistory').innerHTML = historyLog.map(e => `
+        <div class="history-item">
+          <div class="history-icon">${e.icon}</div>
+          <div class="history-desc">${e.desc}</div>
+          <div class="history-val pos">${e.val || '—'}</div>
+          <div class="history-time">${e.time}</div>
+        </div>`).join('');
+    }
+
+    // Reward simulation
+    setInterval(() => {
+      const daily = getTotalDailyRewards();
+      if (daily > 0) {
+        simulatedRewards += daily / 86400;
+        localStorage.setItem('sfx_rewards', simulatedRewards.toString());
+        updateOverview();
+      }
+    }, 1000);
+
+    // Countdown timer
+    let timerSeconds = 4 * 3600 + 32 * 60 + 18;
+    setInterval(() => {
+      const h = Math.floor(timerSeconds / 3600);
+      const m = Math.floor((timerSeconds % 3600) / 60);
+      const s = timerSeconds % 60;
+      document.getElementById('rewardTimer').textContent =
+        String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+      if (timerSeconds > 0) timerSeconds--;
+    }, 1000);
+
+    // Init
+    renderNFTList();
+    updateOverview();
+  </script>
+</body>
+</html>
